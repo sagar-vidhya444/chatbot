@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Chatbot</title>
+<style>
+  body { font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; }
+  #chat p { white-space: pre-wrap; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 10px; }
+</style>
+<h1>My Chatbot</h1>
+<div id="chat"></div>
+<form id="form">
+  <input id="input" placeholder="Type a message" required autocomplete="off">
+  <button>Send</button>
+</form>
+<script>
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const button = form.querySelector("button");
+  const messages = [];
+
+  function show(who, text) {
+    const p = document.createElement("p");
+    p.textContent = who + ": " + text;
+    chat.append(p);
+    return p;
+  }
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const text = input.value;
+    input.value = "";
+    button.disabled = true;
+    show("You", text);
+    messages.push({ role: "user", content: text });
+    const wait = show("Bot", "thinking...");
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: messages.slice(-10) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      wait.textContent = "Bot: " + data.reply;
+      messages.push({ role: "assistant", content: data.reply });
+    } catch (err) {
+      wait.textContent = "Error: " + err.message;
+      messages.pop();
+    }
+    button.disabled = false;
+  };
+</script>
